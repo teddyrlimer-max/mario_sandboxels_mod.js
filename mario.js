@@ -7,7 +7,6 @@ elements.mario = {
     state: "solid",
     density: 1000,
     related: ["mario_head"],
-    // Spawns the blue body and places the red head directly above it
     onPlace: function(pixel) {
         pixel.color = "#0000ff";
         pixel.dir = Math.random() < 0.5 ? 1 : -1;
@@ -19,7 +18,6 @@ elements.mario = {
     tick: function(pixel) {
         if (pixel.dir === undefined) pixel.dir = Math.random() < 0.5 ? 1 : -1;
 
-        // Keep head attached; if missing (and not mid-jump), recreate it
         let hasHead = !isEmpty(pixel.x, pixel.y - 1) && pixelMap[pixel.x][pixel.y - 1].element === "mario_head";
         if (!hasHead && isEmpty(pixel.x, pixel.y - 1)) {
             createPixel("mario_head", pixel.x, pixel.y - 1);
@@ -27,7 +25,6 @@ elements.mario = {
             hasHead = true;
         }
 
-        // Helper to move both body and head together safely
         function moveMario(dx, dy) {
             let nx = pixel.x + dx;
             let ny = pixel.y + dy;
@@ -56,9 +53,9 @@ elements.mario = {
             if (below.element === "koopa") {
                 changePixel(below, "koopa_shell");
                 below.dir = pixel.dir;
-                pixel.jump = 4; // Bounce upward after stomping
+                pixel.jump = 4;
             } else if (below.element === "koopa_shell") {
-                below.dir = pixel.dir; // Kick the shell
+                below.dir = pixel.dir;
                 pixel.jump = 3;
             }
         }
@@ -71,7 +68,6 @@ elements.mario = {
                 pixel.jump = 0;
             }
         } else {
-            // Apply gravity if nothing is beneath Mario
             if (moveMario(0, 1)) {
                 return;
             }
@@ -82,9 +78,9 @@ elements.mario = {
         if (!outOfBounds(frontX, pixel.y) && !isEmpty(frontX, pixel.y)) {
             let frontPixel = pixelMap[frontX][pixel.y];
             if (frontPixel.element === "koopa" && (!pixel.jump || pixel.jump === 0)) {
-                pixel.jump = 4; // Jump when approaching a Koopa
+                pixel.jump = 4;
             } else if (frontPixel.element !== "koopa_shell") {
-                pixel.dir *= -1; // Turn around at walls
+                pixel.dir *= -1;
             }
         }
 
@@ -104,7 +100,6 @@ elements.mario_head = {
     density: 1000,
     hidden: true,
     tick: function(pixel) {
-        // Delete orphaned head if Mario's body was destroyed
         if (outOfBounds(pixel.x, pixel.y + 1) || isEmpty(pixel.x, pixel.y + 1) || pixelMap[pixel.x][pixel.y + 1].element !== "mario") {
             deletePixel(pixel.x, pixel.y);
         }
@@ -120,13 +115,11 @@ elements.koopa = {
     tick: function(pixel) {
         if (pixel.dir === undefined) pixel.dir = Math.random() < 0.5 ? 1 : -1;
 
-        // Gravity
         if (!outOfBounds(pixel.x, pixel.y + 1) && isEmpty(pixel.x, pixel.y + 1)) {
             movePixel(pixel, pixel.x, pixel.y + 1);
             return;
         }
 
-        // Patrol horizontally on the floor
         if (Math.random() < 0.35) {
             let nx = pixel.x + pixel.dir;
             if (!outOfBounds(nx, pixel.y) && isEmpty(nx, pixel.y)) {
@@ -147,25 +140,21 @@ elements.koopa_shell = {
     tick: function(pixel) {
         if (pixel.dir === undefined) pixel.dir = Math.random() < 0.5 ? 1 : -1;
 
-        // Gravity
         if (!outOfBounds(pixel.x, pixel.y + 1) && isEmpty(pixel.x, pixel.y + 1)) {
             movePixel(pixel, pixel.x, pixel.y + 1);
             return;
         }
 
-        // Fast horizontal sliding and wall bouncing
         let nx = pixel.x + pixel.dir;
         if (!outOfBounds(nx, pixel.y)) {
             if (isEmpty(nx, pixel.y)) {
                 movePixel(pixel, nx, pixel.y);
             } else {
                 let target = pixelMap[nx][pixel.y];
-                // Knock out other Koopas in its path
                 if (target.element === "koopa") {
                     deletePixel(nx, pixel.y);
                     movePixel(pixel, nx, pixel.y);
                 } else {
-                    // Bounce off walls or other obstacles
                     pixel.dir *= -1;
                 }
             }
@@ -183,11 +172,11 @@ elements.bowser = {
     density: 1500,
     related: ["bowser_top"],
     onPlace: function(pixel) {
-        pixel.color = "#d2b48c"; // Tan bottom
+        pixel.color = "#d2b48c";
         pixel.dir = Math.random() < 0.5 ? 1 : -1;
         if (isEmpty(pixel.x, pixel.y - 1)) {
             createPixel("bowser_top", pixel.x, pixel.y - 1);
-            pixelMap[pixel.x][pixel.y - 1].color = "#008800"; // Green top
+            pixelMap[pixel.x][pixel.y - 1].color = "#008800";
         }
     },
     tick: function(pixel) {
@@ -227,21 +216,16 @@ elements.bowser = {
             return;
         }
 
-        // Breathe fire forward from Bowser's top pixel (head level)
-        if (Math.random() < 0.08) {
+        // Breathe fire from Bowser's top pixel
+        if (hasTop && Math.random() < 0.08) {
             let fireX = pixel.x + pixel.dir;
-            let fireY = hasTop ? pixel.y - 1 : pixel.y;
-            for (let i = 1; i <= 3; i++) {
-                let targetX = pixel.x + (pixel.dir * i);
-                if (!outOfBounds(targetX, fireY) && isEmpty(targetX, fireY)) {
-                    createPixel("fire", targetX, fireY);
-                } else {
-                    break;
-                }
+            let fireY = pixel.y - 1;
+            if (!outOfBounds(fireX, fireY) && isEmpty(fireX, fireY)) {
+                createPixel("fire", fireX, fireY);
             }
         }
 
-        // Slow heavy movement
+        // Slow patrol movement
         if (Math.random() < 0.15) {
             if (!moveBowser(pixel.dir, 0)) {
                 pixel.dir *= -1;
