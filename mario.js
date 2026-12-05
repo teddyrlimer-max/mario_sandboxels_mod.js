@@ -1,3 +1,5 @@
+window.addEventListener("error", function(e) { alert("ERROR: " + e.message + " on line " + e.lineno); });
+alert("1. Mario mod started loading!");
 elements.mario = {
     color: ["#ff0000", "#0000ff"],
     category: "life",
@@ -219,3 +221,6 @@ elements.bowser_top = {
         }
     }
 };
+
+alert("2. Mario mod finished loading!");
+
